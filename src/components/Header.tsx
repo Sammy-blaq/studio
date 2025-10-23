@@ -3,10 +3,13 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
-import { LogIn, Menu, UserPlus } from "lucide-react";
+import { LogIn, Menu, UserPlus, LogOut, User as UserIcon } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { useAuth, useUser } from "@/firebase";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 const navLinks = [
   { href: "/gallery", label: "Gallery" },
@@ -16,6 +19,12 @@ const navLinks = [
 
 export function Header() {
   const pathname = usePathname();
+  const { user, isUserLoading } = useUser();
+  const auth = useAuth();
+
+  const signOut = () => {
+    auth.signOut();
+  }
 
   const NavLink = ({ href, label }: { href: string, label: string }) => (
     <Link
@@ -44,12 +53,44 @@ export function Header() {
 
         <div className="flex flex-1 items-center justify-end gap-2">
           <div className="hidden md:flex gap-2">
-             <Button variant="ghost" asChild>
-                <Link href="/signin"><LogIn className="mr-2"/>Sign In</Link>
-             </Button>
-             <Button asChild>
-                <Link href="/signup"><UserPlus className="mr-2"/>Sign Up</Link>
-             </Button>
+            {isUserLoading ? null : user ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" className="relative h-8 w-8 rounded-full">
+                    <Avatar className="h-8 w-8">
+                      <AvatarImage src={user.photoURL ?? ''} alt="User avatar" />
+                      <AvatarFallback>
+                        <UserIcon />
+                      </AvatarFallback>
+                    </Avatar>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent className="w-56" align="end" forceMount>
+                  <DropdownMenuLabel className="font-normal">
+                    <div className="flex flex-col space-y-1">
+                      <p className="text-sm font-medium leading-none">My Account</p>
+                      <p className="text-xs leading-none text-muted-foreground">
+                        {user.email}
+                      </p>
+                    </div>
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={signOut}>
+                    <LogOut className="mr-2 h-4 w-4" />
+                    <span>Log out</span>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : (
+              <>
+                <Button variant="ghost" asChild>
+                  <Link href="/signin"><LogIn className="mr-2"/>Sign In</Link>
+                </Button>
+                <Button asChild>
+                  <Link href="/signup"><UserPlus className="mr-2"/>Sign Up</Link>
+                </Button>
+              </>
+            )}
           </div>
           <Sheet>
             <SheetTrigger asChild>
@@ -76,12 +117,34 @@ export function Header() {
                   </Link>
                 ))}
                 <div className="border-t pt-6 mt-4 flex flex-col gap-4">
-                    <Button variant="ghost" asChild>
-                        <Link href="/signin"><LogIn className="mr-2"/>Sign In</Link>
-                    </Button>
-                    <Button asChild>
-                        <Link href="/signup"><UserPlus className="mr-2"/>Sign Up</Link>
-                    </Button>
+                  {isUserLoading ? null : user ? (
+                    <>
+                      <div className="flex items-center gap-4 px-4">
+                        <Avatar className="h-10 w-10">
+                            <AvatarImage src={user.photoURL ?? ''} alt="User avatar" />
+                            <AvatarFallback>
+                                <UserIcon />
+                            </AvatarFallback>
+                        </Avatar>
+                        <div className="flex flex-col">
+                            <span className="text-sm font-medium">{user.email}</span>
+                        </div>
+                      </div>
+                      <Button variant="ghost" onClick={signOut}>
+                        <LogOut className="mr-2 h-4 w-4" />
+                        Sign Out
+                      </Button>
+                    </>
+                  ) : (
+                    <>
+                      <Button variant="ghost" asChild>
+                          <Link href="/signin"><LogIn className="mr-2"/>Sign In</Link>
+                      </Button>
+                      <Button asChild>
+                          <Link href="/signup"><UserPlus className="mr-2"/>Sign Up</Link>
+                      </Button>
+                    </>
+                  )}
                 </div>
               </div>
             </SheetContent>

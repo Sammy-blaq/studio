@@ -11,6 +11,9 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { UserPlus } from "lucide-react";
+import { useAuth } from "@/firebase";
+import { initiateEmailSignUp } from "@/firebase/non-blocking-login";
+import { useRouter } from "next/navigation";
 
 const signUpSchema = z.object({
   fullName: z.string().min(2, "Name must be at least 2 characters."),
@@ -22,6 +25,8 @@ type SignUpFormValues = z.infer<typeof signUpSchema>;
 
 export default function SignUpPage() {
     const { toast } = useToast();
+    const auth = useAuth();
+    const router = useRouter();
 
     const form = useForm<SignUpFormValues>({
         resolver: zodResolver(signUpSchema),
@@ -33,11 +38,12 @@ export default function SignUpPage() {
     });
 
     const onSubmit = (data: SignUpFormValues) => {
-        console.log(data);
+        initiateEmailSignUp(auth, data.email, data.password);
         toast({
             title: "Account Created!",
             description: "Welcome to Pixel Perfect Prints. You can now sign in.",
         });
+        router.push('/');
     };
 
     return (

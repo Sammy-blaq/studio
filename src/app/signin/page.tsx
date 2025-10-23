@@ -11,6 +11,9 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { LogIn } from "lucide-react";
+import { useAuth } from "@/firebase";
+import { initiateEmailSignIn } from "@/firebase/non-blocking-login";
+import { useRouter } from "next/navigation";
 
 const signInSchema = z.object({
   email: z.string().email("Please enter a valid email address."),
@@ -21,6 +24,8 @@ type SignInFormValues = z.infer<typeof signInSchema>;
 
 export default function SignInPage() {
   const { toast } = useToast();
+  const auth = useAuth();
+  const router = useRouter();
 
   const form = useForm<SignInFormValues>({
     resolver: zodResolver(signInSchema),
@@ -31,11 +36,12 @@ export default function SignInPage() {
   });
 
   const onSubmit = (data: SignInFormValues) => {
-    console.log(data);
+    initiateEmailSignIn(auth, data.email, data.password);
     toast({
       title: "Welcome Back!",
       description: "You have been successfully signed in.",
     });
+    router.push('/');
   };
 
   return (
