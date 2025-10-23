@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { useForm, Controller } from "react-hook-form";
+import { useState, useEffect } from "react";
+import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { Button } from "@/components/ui/button";
@@ -9,7 +9,8 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Upload, Image as ImageIcon, ArrowRight, ShoppingCart } from "lucide-react";
+import { Textarea } from "@/components/ui/textarea";
+import { Image as ImageIcon, ShoppingCart } from "lucide-react";
 import Image from "next/image";
 import { useToast } from "@/hooks/use-toast";
 
@@ -22,6 +23,7 @@ const orderSchema = z.object({
   image: z.any().refine((files) => files?.length > 0, "An image is required."),
   size: z.string().nonempty("Please select a size."),
   frame: z.string().nonempty("Please select a frame type."),
+  address: z.string().min(10, "Please enter a complete shipping address."),
 });
 
 type OrderFormValues = z.infer<typeof orderSchema>;
@@ -37,22 +39,22 @@ export default function OrderPage() {
       image: undefined,
       size: "",
       frame: "",
+      address: "",
     },
   });
 
   const size = form.watch("size") as keyof typeof prices.size | "";
   const frame = form.watch("frame") as keyof typeof prices.frame | "";
 
-  const calculatePrice = () => {
-    const sizePrice = size ? prices.size[size] : 0;
-    const framePrice = frame ? prices.frame[frame] : 0;
-    setPrice(sizePrice + framePrice);
-  };
+  useEffect(() => {
+    const calculatePrice = () => {
+      const sizePrice = size ? prices.size[size] : 0;
+      const framePrice = frame ? prices.frame[frame] : 0;
+      setPrice(sizePrice + framePrice);
+    };
+    calculatePrice();
+  },[size, frame]);
 
-  useState(() => {
-    const subscription = form.watch(calculatePrice);
-    return () => subscription.unsubscribe();
-  });
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -181,6 +183,23 @@ export default function OrderPage() {
                     />
                 </div>
               </div>
+               <FormField
+                control={form.control}
+                name="address"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-lg font-medium">4. Shipping Address</FormLabel>
+                    <FormControl>
+                      <Textarea
+                        placeholder="Enter your full shipping address..."
+                        className="resize-none"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
             </CardContent>
             <CardFooter className="flex justify-between items-center bg-secondary/50 p-6 rounded-b-lg">
                 <div>
