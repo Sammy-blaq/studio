@@ -4,6 +4,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import Link from "next/link";
+import { FirebaseError } from "firebase/app";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -35,13 +36,30 @@ export default function SignInPage() {
     },
   });
 
-  const onSubmit = (data: SignInFormValues) => {
-    initiateEmailSignIn(auth, data.email, data.password);
-    toast({
-      title: "Welcome Back!",
-      description: "You have been successfully signed in.",
-    });
-    router.push('/');
+  const onSubmit = async (data: SignInFormValues) => {
+    try {
+      await initiateEmailSignIn(auth, data.email, data.password);
+      toast({
+        title: "Welcome Back!",
+        description: "You have been successfully signed in.",
+      });
+      router.push('/');
+    } catch (error) {
+      if (error instanceof FirebaseError && error.code === 'auth/invalid-credential') {
+        toast({
+          variant: "destructive",
+          title: "Sign In Failed",
+          description: "The email or password you entered is incorrect. Please try again.",
+        });
+      } else {
+        toast({
+          variant: "destructive",
+          title: "Uh oh! Something went wrong.",
+          description: "There was a problem with your request.",
+        });
+        console.error(error);
+      }
+    }
   };
 
   return (
@@ -89,9 +107,9 @@ export default function SignInPage() {
                   )}
                 />
 
-                <Button type="submit" className="w-full" size="lg">
+                <Button type="submit" className="w-full" size="lg" disabled={form.formState.isSubmitting}>
                   <LogIn className="mr-2 h-4 w-4" />
-                  Sign In
+                  {form.formState.isSubmitting ? 'Signing In...' : 'Sign In'}
                 </Button>
               </form>
             </Form>
