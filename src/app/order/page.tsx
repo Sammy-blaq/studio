@@ -17,8 +17,8 @@ import { useToast } from "@/hooks/use-toast";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogClose } from "@/components/ui/dialog";
 
 const prices = {
-  size: { "8x10": 25, "11x14": 40, "16x20": 60, "20x30": 100 },
-  frame: { "no-frame": 0, "black-wood": 50, "white-wood": 50, "natural-oak": 65 },
+  size: { "8x10": 25000, "11x14": 40000, "16x20": 60000, "20x30": 100000 },
+  frame: { "no-frame": 0, "black-wood": 50000, "white-wood": 50000, "natural-oak": 65000 },
 };
 
 const orderSchema = z.object({
@@ -156,7 +156,7 @@ export default function OrderPage() {
                               <SelectContent>
                                 {Object.entries(prices.size).map(([key, price]) => (
                                   <SelectItem key={key} value={key}>
-                                    {key.replace('x', ' x ')} inches (+${price})
+                                    {key.replace('x', ' x ')} inches (+₦{price.toLocaleString()})
                                   </SelectItem>
                                 ))}
                               </SelectContent>
@@ -181,7 +181,7 @@ export default function OrderPage() {
                               <SelectContent id="framing">
                                   {Object.entries(prices.frame).map(([key, price]) => (
                                   <SelectItem key={key} value={key}>
-                                      {key.replace('-', ' ').replace(/(?:^|\s)\S/g, a => a.toUpperCase())} (+${price})
+                                      {key.replace('-', ' ').replace(/(?:^|\s)\S/g, a => a.toUpperCase())} (+₦{price.toLocaleString()})
                                   </SelectItem>
                                   ))}
                               </SelectContent>
@@ -213,7 +213,7 @@ export default function OrderPage() {
               <CardFooter className="flex justify-between items-center bg-secondary/50 p-6 rounded-b-lg">
                   <div>
                       <p className="text-lg font-semibold">Total Price:</p>
-                      <p className="text-3xl font-bold text-primary">${price.toFixed(2)}</p>
+                      <p className="text-3xl font-bold text-primary">₦{price.toLocaleString()}</p>
                   </div>
                 <Button type="submit" size="lg" disabled={price === 0}>
                   Place Order <ShoppingCart className="ml-2 h-5 w-5" />
