@@ -1,0 +1,149 @@
+/**
+ * @file Firestore Security Rules
+ * @description This ruleset enforces a strict user-ownership model for customer data and associated subcollections (orders, order items, and bookings).
+ *
+ * Data Structure:
+ * - /customers/{customerId}: Stores customer profiles. Only the authenticated user matching the customerId can access their own profile.
+ * - /customers/{customerId}/orders/{orderId}: Stores orders for a specific customer. Only the owning customer can manage their orders.
+ * - /customers/{customerId}/orders/{orderId}/orderItems/{orderItemId}: Stores order items for a specific order.  Only the owning customer can manage their order items.
+ * - /customers/{customerId}/bookings/{bookingId}: Stores bookings for a customer. Only the owning customer can manage their bookings.
+ * - /galleryImages/{galleryImageId}: Stores gallery images.  Write access is not secured.  Public Read access.
+ *
+ * Key Security Decisions:
+ * - Customer data and associated subcollections are strictly controlled by user ownership.
+ * - Gallery images are publicly readable. Write access is not secured.
+ *
+ * Denormalization for Authorization:
+ * - The 'customerId' is used in paths to enforce ownership, avoiding the need for `get()` calls to verify ownership.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * @description Controls access to customer profiles.
+     * @path /customers/{customerId}
+     * @allow (create) - User with UID 'user_abc' can create their own profile at /customers/user_abc if request.auth.uid == 'user_abc'.
+     * @allow (get, update, delete) - User with UID 'user_abc' can read, update, or delete their own profile at /customers/user_abc.
+     * @deny (create) - User with UID 'user_xyz' cannot create a profile at /customers/user_abc.
+     * @deny (get, update, delete) - User with UID 'user_xyz' cannot read, update, or delete the profile at /customers/user_abc.
+     * @principle Enforces document ownership for all operations.
+     */
+    match /customers/{customerId} {
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      function isOwner(userId) {
+        return isSignedIn() && request.auth.uid == userId;
+      }
+
+      function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+      }
+
+      allow get: if isOwner(customerId);
+      allow list: if false;
+      allow create: if isOwner(customerId) && request.resource.data.id == customerId;
+      allow update: if isExistingOwner(customerId) && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(customerId);
+    }
+
+    /**
+     * @description Controls access to orders for a specific customer.
+     * @path /customers/{customerId}/orders/{orderId}
+     * @allow (create) - User with UID 'user_abc' can create an order at /customers/user_abc/orders/order_123 if request.auth.uid == 'user_abc'.
+     * @allow (get, update, delete) - User with UID 'user_abc' can read, update, or delete their order at /customers/user_abc/orders/order_123.
+     * @deny (create) - User with UID 'user_xyz' cannot create an order at /customers/user_abc/orders/order_123.
+     * @deny (get, update, delete) - User with UID 'user_xyz' cannot read, update, or delete the order at /customers/user_abc/orders/order_123.
+     * @principle Enforces document ownership for all operations.
+     */
+    match /customers/{customerId}/orders/{orderId} {
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      function isOwner(userId) {
+        return isSignedIn() && request.auth.uid == userId;
+      }
+
+      function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+      }
+
+      allow get: if isOwner(customerId);
+      allow list: if isOwner(customerId);
+      allow create: if isOwner(customerId) && request.resource.data.customerId == customerId;
+      allow update: if isExistingOwner(customerId) && request.resource.data.customerId == resource.data.customerId;
+      allow delete: if isExistingOwner(customerId);
+    }
+
+    /**
+     * @description Controls access to order items for a specific order.
+     * @path /customers/{customerId}/orders/{orderId}/orderItems/{orderItemId}
+     * @allow (create) - User with UID 'user_abc' can create an order item at /customers/user_abc/orders/order_123/orderItems/item_456 if request.auth.uid == 'user_abc'.
+     * @allow (get, update, delete) - User with UID 'user_abc' can read, update, or delete their order item at /customers/user_abc/orders/order_123/orderItems/item_456.
+     * @deny (create) - User with UID 'user_xyz' cannot create an order item at /customers/user_abc/orders/order_123/orderItems/item_456.
+     * @deny (get, update, delete) - User with UID 'user_xyz' cannot read, update, or delete the order item at /customers/user_abc/orders/order_123/orderItems/item_456.
+     * @principle Enforces document ownership for all operations.
+     */
+    match /customers/{customerId}/orders/{orderId}/orderItems/{orderItemId} {
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      function isOwner(userId) {
+        return isSignedIn() && request.auth.uid == userId;
+      }
+
+      allow get: if isOwner(customerId);
+      allow list: if isOwner(customerId);
+      allow create: if isOwner(customerId);
+      allow update: if isOwner(customerId);
+      allow delete: if isOwner(customerId) && resource != null;
+    }
+
+    /**
+     * @description Controls access to gallery images.
+     * @path /galleryImages/{galleryImageId}
+     * @allow (get, list) - Any user (signed in or not) can read any gallery image.
+     * @principle Allows public read access to gallery images.
+     */
+    match /galleryImages/{galleryImageId} {
+      allow get: if true;
+      allow list: if true;
+      allow create: if false; // TODO: Add owner validation once the schema is updated with an ownership field.
+      allow update: if false; // TODO: Add owner validation once the schema is updated with an ownership field.
+      allow delete: if false; // TODO: Add owner validation once the schema is updated with an ownership field.
+    }
+
+    /**
+     * @description Controls access to bookings for a specific customer.
+     * @path /customers/{customerId}/bookings/{bookingId}
+     * @allow (create) - User with UID 'user_abc' can create a booking at /customers/user_abc/bookings/booking_789 if request.auth.uid == 'user_abc'.
+     * @allow (get, update, delete) - User with UID 'user_abc' can read, update, or delete their booking at /customers/user_abc/bookings/booking_789.
+     * @deny (create) - User with UID 'user_xyz' cannot create a booking at /customers/user_abc/bookings/booking_789.
+     * @deny (get, update, delete) - User with UID 'user_xyz' cannot read, update, or delete the booking at /customers/user_abc/bookings/booking_789.
+     * @principle Enforces document ownership for all operations.
+     */
+    match /customers/{customerId}/bookings/{bookingId} {
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      function isOwner(userId) {
+        return isSignedIn() && request.auth.uid == userId;
+      }
+
+      function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+      }
+
+      allow get: if isOwner(customerId);
+      allow list: if isOwner(customerId);
+      allow create: if isOwner(customerId) && request.resource.data.customerId == customerId;
+      allow update: if isExistingOwner(customerId) && request.resource.data.customerId == resource.data.customerId;
+      allow delete: if isExistingOwner(customerId);
+    }
+  }
+}

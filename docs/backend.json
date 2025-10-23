@@ -1,0 +1,303 @@
+{
+  "entities": {
+    "Customer": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Customer",
+      "type": "object",
+      "description": "Represents a customer account.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the customer."
+        },
+        "firstName": {
+          "type": "string",
+          "description": "First name of the customer."
+        },
+        "lastName": {
+          "type": "string",
+          "description": "Last name of the customer."
+        },
+        "email": {
+          "type": "string",
+          "description": "Email address of the customer.",
+          "format": "email"
+        },
+        "phone": {
+          "type": "string",
+          "description": "Phone number of the customer."
+        }
+      },
+      "required": [
+        "id",
+        "firstName",
+        "lastName",
+        "email"
+      ]
+    },
+    "Order": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Order",
+      "type": "object",
+      "description": "Represents an order placed by a customer.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the order."
+        },
+        "customerId": {
+          "type": "string",
+          "description": "Reference to Customer. (Relationship: Customer 1:N Order)"
+        },
+        "orderDate": {
+          "type": "string",
+          "description": "Date when the order was placed.",
+          "format": "date-time"
+        },
+        "totalAmount": {
+          "type": "number",
+          "description": "Total amount for the order."
+        },
+        "status": {
+          "type": "string",
+          "description": "The status of the order (e.g., pending, processing, completed, cancelled)."
+        }
+      },
+      "required": [
+        "id",
+        "customerId",
+        "orderDate",
+        "totalAmount",
+        "status"
+      ]
+    },
+    "OrderItem": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "OrderItem",
+      "type": "object",
+      "description": "Represents an item within an order.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the order item."
+        },
+        "orderId": {
+          "type": "string",
+          "description": "Reference to Order. (Relationship: Order 1:N OrderItem)"
+        },
+        "printSize": {
+          "type": "string",
+          "description": "Size of the print (e.g., 8x10, 12x16)."
+        },
+        "frameType": {
+          "type": "string",
+          "description": "Type of frame for the print (e.g., wood, metal)."
+        },
+        "quantity": {
+          "type": "number",
+          "description": "Quantity of the item ordered."
+        },
+        "unitPrice": {
+          "type": "number",
+          "description": "Price per unit of the item."
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "URL of the image to be printed."
+        }
+      },
+      "required": [
+        "id",
+        "orderId",
+        "printSize",
+        "frameType",
+        "quantity",
+        "unitPrice",
+        "imageUrl"
+      ]
+    },
+    "GalleryImage": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "GalleryImage",
+      "type": "object",
+      "description": "Represents an image in the photographer's gallery.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the gallery image."
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "URL of the gallery image."
+        },
+        "title": {
+          "type": "string",
+          "description": "Title of the gallery image."
+        },
+        "description": {
+          "type": "string",
+          "description": "Description of the gallery image."
+        },
+        "uploadDate": {
+          "type": "string",
+          "description": "Date when the image was uploaded.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "imageUrl",
+        "title",
+        "description",
+        "uploadDate"
+      ]
+    },
+    "Booking": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Booking",
+      "type": "object",
+      "description": "Represents a booking for a photography session.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the booking."
+        },
+        "customerId": {
+          "type": "string",
+          "description": "Reference to Customer. (Relationship: Customer 1:N Booking)"
+        },
+        "eventType": {
+          "type": "string",
+          "description": "Type of event (e.g., Birthday, Wedding)."
+        },
+        "customEvent": {
+          "type": "string",
+          "description": "Custom event description, if applicable."
+        },
+        "address": {
+          "type": "string",
+          "description": "Address where the event will take place."
+        },
+        "bookingDate": {
+          "type": "string",
+          "description": "Date and time of the booking.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "customerId",
+        "eventType",
+        "address",
+        "bookingDate"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/customers/{customerId}",
+        "definition": {
+          "entityName": "Customer",
+          "schema": {
+            "$ref": "#/backend/entities/Customer"
+          },
+          "description": "Stores customer profiles, uniquely identified by customerId.",
+          "params": [
+            {
+              "name": "customerId",
+              "description": "Unique identifier for the customer."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/customers/{customerId}/orders/{orderId}",
+        "definition": {
+          "entityName": "Order",
+          "schema": {
+            "$ref": "#/backend/entities/Order"
+          },
+          "description": "Stores orders placed by a customer, identified by orderId. Related to Customer 1:N.",
+          "params": [
+            {
+              "name": "customerId",
+              "description": "Unique identifier for the customer."
+            },
+            {
+              "name": "orderId",
+              "description": "Unique identifier for the order."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/customers/{customerId}/orders/{orderId}/orderItems/{orderItemId}",
+        "definition": {
+          "entityName": "OrderItem",
+          "schema": {
+            "$ref": "#/backend/entities/OrderItem"
+          },
+          "description": "Stores order items for a specific order, identified by orderItemId. Related to Order 1:N.",
+          "params": [
+            {
+              "name": "customerId",
+              "description": "Unique identifier for the customer."
+            },
+            {
+              "name": "orderId",
+              "description": "Unique identifier for the order."
+            },
+            {
+              "name": "orderItemId",
+              "description": "Unique identifier for the order item."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/galleryImages/{galleryImageId}",
+        "definition": {
+          "entityName": "GalleryImage",
+          "schema": {
+            "$ref": "#/backend/entities/GalleryImage"
+          },
+          "description": "Stores gallery images, identified by galleryImageId.",
+          "params": [
+            {
+              "name": "galleryImageId",
+              "description": "Unique identifier for the gallery image."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/customers/{customerId}/bookings/{bookingId}",
+        "definition": {
+          "entityName": "Booking",
+          "schema": {
+            "$ref": "#/backend/entities/Booking"
+          },
+          "description": "Stores bookings for a customer, identified by bookingId. Related to Customer 1:N.",
+          "params": [
+            {
+              "name": "customerId",
+              "description": "Unique identifier for the customer."
+            },
+            {
+              "name": "bookingId",
+              "description": "Unique identifier for the booking."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to ensure authorization independence, clarity, and scalability. Customer data is stored under `/customers/{customerId}`, enabling path-based ownership for private data. Orders, OrderItems, and Bookings are stored as subcollections under the customer document `/customers/{customerId}/orders/{orderId}`, `/customers/{customerId}/orders/{orderId}/orderItems/{orderItemId}`, and `/customers/{customerId}/bookings/{bookingId}`. This hierarchical structure is perfect for user-owned data, making security rules efficient and simple.  The Gallery Images are stored under `/galleryImages/{galleryImageId}`. Since the app has no user role requirement, we only need the path based ownership and the role collections. This setup supports QAPs by allowing secure list operations scoped to each customer's data, as access control is enforced through path-based rules.\n\nAuthorization Independence is achieved through the chosen path based ownership. No `get()` calls are required for authorization."
+  }
+}
