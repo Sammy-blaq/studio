@@ -243,9 +243,15 @@ export default function BookingPage() {
               Use the account number for your payment and send a receipt to my whatsApp contact
             </DialogDescription>
           </DialogHeader>
-          <div className="bg-muted p-4 rounded-md">
-            <p className="text-sm text-muted-foreground">Account Number:</p>
-            <p className="text-lg font-mono font-bold">123-456-7890</p>
+          <div className="bg-muted p-4 rounded-md space-y-4">
+            <div>
+              <p className="text-sm text-muted-foreground">Account Number:</p>
+              <p className="text-lg font-mono font-bold">123-456-7890</p>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">WhatsApp Contact:</p>
+              <p className="text-lg font-mono font-bold">+234 801 234 5678</p>
+            </div>
           </div>
           <DialogClose asChild>
               <Button type="button" variant="secondary">Close</Button>
